@@ -15,7 +15,7 @@ def old(f,d):
 subprocess.run('git fetch -q --depth 1 origin videos',shell=True)
 LV=old('lives.json',{})
 AF={'RTS Sénégal':('@'+H[0],''),'TFM Sénégal':('TFM Sénégal Télé Futurs Médias',r'\bTFM\b'),'2sTV':('2sTV Sénégal',r'2s ?tv'),"RTI Côte d'Ivoire":('RTI Officiel Côte d Ivoire',r'\bRTI'),'ORTM Mali':('ORTM Mali',r'ORTM'),'CRTV Cameroun':('CRTV Cameroon',r'CRTV'),'RTB Burkina Faso':('RTB Radiodiffusion Télévision du Burkina',r'\bRTB\b|Burkina'),'ORTB Bénin':('SRTB Bénin télévision',r'[OS]RTB'),'TVT Togo':('TVT Togo télévision togolaise',r'\bTVT\b|togolaise'),'RTG Guinée':('RTG Guinée Koloma',r'\bRTG\b'),'RTNC Congo':('RTNC Congo',r'RTNC'),'2M Maroc':('2M Maroc',r'\b2M'),'Wataniya Tunisie':('Wataniya 1 Télévision Tunisienne',r'wataniya|tunisienne'),'Africanews français':('africanews français',r'africanews.*fran')}
-T0=time.time();KO=[]
+T0=time.time();KO=[];DB={}
 def gg(u):
   for k in range(2):
     if time.time()-T0>300: raise Exception('temps ecoule')
@@ -29,6 +29,7 @@ def live(u):
   d=re.search(r'"videoDetails":\{"videoId":"([\w-]{11})".*?"channelId":"(UC[\w-]{22})"',t)
   k=re.search(r'/channel/(UC[\w-]{22})',c) or re.search(r'"externalId":"(UC[\w-]{22})"',t)
   k=d[2] if d else k[1] if k else ''
+  DB[u]=' | '.join([str(len(t)),c[:50],(re.search(r'<title>([^<]*)',t) or ['',''])[1][:50],(re.search(r'"playabilityStatus":.{0,160}',t) or [''])[0],(re.search(r'"videoDetails":.{0,120}',t) or [''])[0]])
   on=d and '"isLive":true' in t
   return [k,d[1] if on else '']
 def one(x):
@@ -45,6 +46,7 @@ def one(x):
         if not u: print(n,'introuvable');return
     z=live(u)
     if z[0]: LV[n]=z
+    else: KO.append('vide '+n[-25:]+' '+DB.get(u,''))
   except Exception as e: KO.append(n[-30:]+' '+repr(e)[:80])
 try: L=g('https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8').split('\n')
 except Exception as e: L=[];KO.append('liste '+repr(e)[:80])

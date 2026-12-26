@@ -13,13 +13,14 @@ B='https://raw.githubusercontent.com/'+os.environ['R']+'/videos/'
 try: LV=json.loads(g(B+'lives.json'))
 except Exception: LV={}
 AF={'RTS Sénégal':('@'+H[0],''),'TFM Sénégal':('TFM Sénégal Télé Futurs Médias',r'\bTFM\b'),'2sTV':('2sTV Sénégal',r'2s ?tv'),"RTI Côte d'Ivoire":('RTI Officiel Côte d Ivoire',r'\bRTI'),'ORTM Mali':('ORTM Mali',r'ORTM'),'CRTV Cameroun':('CRTV Cameroon',r'CRTV'),'RTB Burkina Faso':('RTB Radiodiffusion Télévision du Burkina',r'\bRTB\b|Burkina'),'ORTB Bénin':('SRTB Bénin télévision',r'[OS]RTB'),'TVT Togo':('TVT Togo télévision togolaise',r'\bTVT\b|togolaise'),'RTG Guinée':('RTG Guinée Koloma',r'\bRTG\b'),'RTNC Congo':('RTNC Congo',r'RTNC'),'2M Maroc':('2M Maroc',r'\b2M'),'Wataniya Tunisie':('Wataniya 1 Télévision Tunisienne',r'wataniya|tunisienne'),'Africanews français':('africanews français',r'africanews.*fran')}
+ER={}
 def live(u):
   t=g(u);c=re.search(r'rel="canonical" href="([^"]+)"',t);c=c[1] if c else ''
   d=re.search(r'"videoDetails":\{"videoId":"([\w-]{11})".*?"channelId":"(UC[\w-]{22})"',t)
   k=re.search(r'/channel/(UC[\w-]{22})',c) or re.search(r'"externalId":"(UC[\w-]{22})"',t)
   k=d[2] if d else k[1] if k else ''
   on=d and '"isLive":true' in t and '"playableInEmbed":true' in t
-  return [k,d[1] if on else '']
+  return [k,d[1]] if on else [k,'',len(t),c[:60],bool(d),'"isLive":true' in t,'"playableInEmbed":true' in t,(re.search(r'<title>([^<]*)',t) or ['',''])[1][:60],(re.search(r'"playabilityStatus":.{0,200}',t) or [''])[0]]
 def one(x):
   n,u=x
   try:
@@ -33,8 +34,9 @@ def one(x):
           if m and re.search(rx,m[2],re.I) and 'BADGE_STYLE_TYPE_VERIFIED' in b: u='https://www.youtube.com/channel/'+m[1]+'/live';print(n,'->',m[2]);break
         if not u: print(n,'introuvable');return
     z=live(u)
-    if z[0]: LV[n]=z
-  except Exception as e: print(n,e)
+    if z[0]: LV[n]=z[:2]
+    if not z[1]: ER[n]=z[2:]
+  except Exception as e: ER[n]=str(e)
 try: L=g('https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8').split('\n')
 except Exception: L=[]
 J=[(n,'') for n in AF]+[(u,u) for u in {u.strip() for u in L if re.match(r'https://(www\.)?youtu',u)}]
@@ -54,6 +56,6 @@ for c in C:
     except Exception as e: print(c,e);time.sleep(4)
 assert n,'YouTube ne repond pas'
 L=sorted((v for v in V.values() if v['d']>time.time()-40*86400),key=lambda v:-v['d'])[:2500]
-os.makedirs('o');json.dump(L,open('o/videos.json','w'),ensure_ascii=False);json.dump(LV,open('o/lives.json','w'),ensure_ascii=False);print(n,'chaines',len(L),'videos')
+os.makedirs('o');json.dump(L,open('o/videos.json','w'),ensure_ascii=False);json.dump(LV,open('o/lives.json','w'),ensure_ascii=False);json.dump(ER,open('o/debug.json','w'),ensure_ascii=False);print(n,'chaines',len(L),'videos')
 import subprocess
 subprocess.run('cd o && git init -qb videos && git add . && git -c user.name=robot -c user.email=robot@users.noreply.github.com commit -qm videos && git push -qf "https://x-access-token:$T@github.com/$R.git" videos',shell=True,check=True)

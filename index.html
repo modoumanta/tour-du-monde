@@ -31,6 +31,7 @@ button.wg{min-height:150px;justify-content:space-between}button.wg:active{transf
 </style>
 <header><div><h1>Tour du monde</h1><p id="day"></p></div><button id="pass" aria-label="Mon passeport"></button></header>
 <main>
+<a class="note" id="full" hidden target="_blank" rel="noopener" href="https://modoumanta.github.io/tour-du-monde/" style="display:block;font-weight:600">Ici, Claude bloque les vidéos. Ouvre la version complète pour tout regarder dans l'appli ▶</a>
 <section id="home" class="tab">
 <section class="wg big" id="wg"><canvas id="g1" aria-hidden="true"></canvas><div><h2 id="gt" role="status">On va où aujourd'hui ?</h2><span class="r"><button id="spin" class="y">Surprends-moi</button><button id="gov" hidden>Voir ce qui s'y passe</button></span></div></section>
 <button class="wg big" id="wf" style="background:#e8432e;color:#fff"><h2>Le flash, tranquille</h2><p id="ft"></p><span class="pill">▶ Écouter</span></button>
@@ -97,6 +98,7 @@ nav div{display:flex;gap:4px;background:var(--ink);border-radius:32px;padding:6p
 <script>{
 // LIVE : hébergée hors de Claude, l'appli peut charger vidéos, chaînes et films
 const LIVE=!window.claude&&!/claude/.test(location.hostname);
+const SITE='https://modoumanta.github.io/tour-du-monde/';
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),pick=a=>a[Math.random()*a.length|0],mix=a=>a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(v=>v[1]);
 const web=u=>/^https:\/\//.test(u||'')?u:'',still=matchMedia('(prefers-reduced-motion:reduce)').matches,wait=ms=>new Promise(r=>setTimeout(r,ms));
 const store=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k));localStorage.setItem(k,JSON.stringify(v))}catch{return null}};
@@ -167,13 +169,13 @@ function chips(id,l,cur,zero,fn){$(id).innerHTML=l.map(v=>`<button data-v="${esc
 // ---------- Lecteur ----------
 let hls=null,ptok=0;
 function closeSheet(){ptok++;hls?.destroy();hls=null;$('pl').innerHTML='';$('sheet').hidden=true}
-function sheet(title,text,links){setPlay(false);closeSheet();$('sheet').hidden=false;$('sheet').scrollTop=0;$('sh').textContent=title;$('sx').textContent=text||'';$('sm').innerHTML='';$('sa').innerHTML=links.filter(l=>web(l[1])).map(l=>`<a class="b" target="_blank" rel="noopener" href="${esc(l[1])}">${esc(l[0])}</a>`).join('');return ptok}
+function sheet(title,text,links){if(!LIVE)links=[['▶ Regarder dans la version complète',SITE+'#'+(document.querySelector('.tab:not([hidden])')?.id||'home')],...links];setPlay(false);closeSheet();$('sheet').hidden=false;$('sheet').scrollTop=0;$('sh').textContent=title;$('sx').textContent=text||'';$('sm').innerHTML='';$('sa').innerHTML=links.filter(l=>web(l[1])).map(l=>`<a class="b" target="_blank" rel="noopener" href="${esc(l[1])}">${esc(l[0])}</a>`).join('');return ptok}
 const frame=u=>{$('pl').innerHTML=`<iframe allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" src="${esc(u)}"></iframe>`};
 const say0=t=>{$('pl').innerHTML='<p></p>';$('pl').firstChild.textContent=t};
 const yt=q=>'https://www.youtube.com/results?search_query='+encodeURIComponent(q);
 async function watch(s){
  visit(s.cc||where(s.p)?.[1]);const t=sheet(s.t,s.x,[['Source : '+s.s,s.u],['Chercher sur YouTube',yt(s.t+' '+s.p)]]);
- if(!LIVE){say0("Ici, Claude bloque les vidéos intégrées. Elles s'ouvrent avec les boutons, ou directement dans la version en ligne.");return}
+ if(!LIVE){say0("Claude bloque la vidéo ici. Touche « Regarder dans la version complète ».");return}
  const play=v=>v.yt?frame('https://www.youtube.com/embed/'+v.yt+'?autoplay=1&playsinline=1'):say0('Vidéo indisponible.');
  if(s.yt||s.vid)play(s);else say0('Je cherche une vidéo…');
  try{const place=s.cc||where(s.p)?s.p.split(',').pop().trim():'';let l=place?await ytfind(place):(await yts()).filter(v=>v.c===s.c);if(t!==ptok)return;l=l.filter(v=>v.u!==s.u);const own=s.yt||s.vid;
@@ -183,7 +185,7 @@ $('sc').onclick=closeSheet;
 // Dernières vidéos de chaque média, lues dans l'appli par le lecteur officiel YouTube
 const FIL=[['France 24','CCPCZNChQdGa9EkATeye4g','#1263c4'],['Euronews','W2QcKZiU8aUGg4yxCIditg','#0b7a5a'],['HugoDécrypte','AcAnMF0OrCtUep3Y4M-ZPw','#c2186b'],['Brut','SKdvgqdnj72_SLggp7BDTg','#1d1233'],['TV5 Monde','zKH70qfN_yuXq3s91fdwmg','#6a35c9'],['TRT Afrika','qP1Ih9mk3D3hnL_DqatHjw','#a8500a'],['Le Monde','YpRDnhk5H8h16jpS84uqsA','#8e2fa8'],['franceinfo','O6K_kkdP-lnSCiO3tPx7WA','#2f7a1f'],['BFM TV','XwDLMDV86ldKoFVc_g8P0g','#c8321f'],['ARTE','wI-JbGNsojunnHbFAc0M4Q','#e8432e'],['Africanews (anglais)','1_E8NeF5QHY2dtdLRBCCLA','#0b7a5a']];
 const filHtml=FIL.map((f,j)=>`<button class="card" data-j="${j}"><span class="th" style="--k:${f[2]}">${f[0]}</span></button>`).join('');
-const filClick=e=>{const b=e.target.closest('button');if(!b)return;const f=FIL[b.dataset.j];sheet(f[0]+', les dernières vidéos','Les vidéos s\'enchaînent. Touche la liste dans le lecteur pour en choisir une.',[['Ouvrir sur YouTube','https://www.youtube.com/channel/UC'+f[1]+'/videos']]);if(LIVE)frame('https://www.youtube.com/embed/videoseries?autoplay=1&playsinline=1&list=UU'+f[1]);else say0('Touche « Ouvrir sur YouTube », ou utilise la version en ligne.')};
+const filClick=e=>{const b=e.target.closest('button');if(!b)return;const f=FIL[b.dataset.j];sheet(f[0]+', les dernières vidéos','Les vidéos s\'enchaînent. Touche la liste dans le lecteur pour en choisir une.',[['Ouvrir sur YouTube','https://www.youtube.com/channel/UC'+f[1]+'/videos']]);if(LIVE)frame('https://www.youtube.com/embed/videoseries?autoplay=1&playsinline=1&list=UU'+f[1]);else say0("Claude bloque la vidéo ici. Touche « Regarder dans la version complète ».")};
 document.querySelectorAll('.fil').forEach(d=>{d.innerHTML=filHtml;d.onclick=filClick});
 
 // ---------- Télé (liste publique Free-TV) ----------
@@ -220,7 +222,7 @@ async function channel(c){
  const t=sheet(flag(c.c)+' '+c.n,cname(c.c)+(c.geo?' · parfois bloquée hors du pays':''),[[c.ap?'Ouvrir '+c.ap:c.yt?'Ouvrir sur YouTube':'Ouvrir à part',c.u],...(c.yt?[]:[['Rediffusions sur YouTube',yt(c.n+' replay')]])]);visit(PAYS.some(p=>p[1]===c.c)?c.c:'');
  const add=(n,f)=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>f(b);$('sa').prepend(b)};
  add(me.fav.includes(fk(c))?'Retirer des favoris':'Garder en favori',b=>{me.fav=me.fav.includes(fk(c))?me.fav.filter(u=>u!==fk(c)):[...me.fav,fk(c)];save();b.textContent=me.fav.includes(fk(c))?'Retirer des favoris':'Garder en favori'});add('Zap !',zap);
- if(!LIVE&&!c.ap){say0('Touche « '+(c.yt?'Ouvrir sur YouTube':'Ouvrir à part')+' » pour regarder.');return}
+ if(!LIVE&&!c.ap){say0("Claude bloque la vidéo ici. Touche « Regarder dans la version complète ».");return}
  if(c.ap){say0(c.pay?c.n+' est une chaîne payante. Elle se regarde avec un abonnement, par exemple sur '+c.ap+'.':c.n+' est gratuite, mais uniquement sur '+c.ap+', souvent avec un compte.');return}
  const id=ytid(c),dir=(/[?&]v=([\w-]{11})/.exec(c.u)||[])[1],last=()=>frame('https://www.youtube.com/embed/videoseries?autoplay=1&playsinline=1&list=UU'+id),tw=/twitch\.tv\/(\w+)/.exec(c.u);
  if(c.yt&&(id||dir)){const on=()=>{frame('https://www.youtube.com/embed/'+(dir?dir+'?':'live_stream?channel=UC'+id+'&')+'autoplay=1&playsinline=1&enablejsapi=1&origin='+encodeURIComponent(location.origin));const f=$('pl').firstChild,hi=()=>f.contentWindow?.postMessage('{"event":"listening","id":1}','https://www.youtube.com');f.onload=()=>[0,800,2500].forEach(m=>setTimeout(hi,m));
@@ -317,7 +319,7 @@ $('nv').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.t)};doc
 $('pass').onclick=()=>{sheet('Mon passeport',me.seen.length+' pays visités. Chaque pays écouté, regardé ou tiré au sort ajoute un tampon.',[]);$('pl').innerHTML='<p style="font-size:34px;line-height:1.4"></p>';$('pl').firstChild.textContent=me.seen.map(flag).join(' ')||'Fais tourner le globe pour ton premier tampon'};
 const nums=all.filter(s=>s.k);let kn=0;const num=()=>{const s=nums[kn];$('kn').textContent=s.k;$('kt').textContent=s.t+' ('+day(s.d)+')'};num();$('wk').onclick=()=>{kn=(kn+1)%nums.length;num()};
 const home=()=>{list($('now'),all.slice(0,10));$('ft').textContent=all[0].t};$('wf').onclick=()=>flash(all,0);
-$('day').textContent=new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});save();home();go('home');label();setPlay(false);
+$('day').textContent=new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});save();home();go(document.querySelector('.tab#'+CSS.escape(location.hash.slice(1)||'home'))?location.hash.slice(1)||'home':'home');$('full').hidden=LIVE;label();setPlay(false);
 if(LIVE)yts().then(l=>mixed(l.slice(0,80))).then(l=>{if(l.length){all=l.slice(0,20);home()}}).catch(()=>{});
 $('vf').onsubmit=async e=>{e.preventDefault();if(LIVE){cat=reg='';videos();return}if(busy)return;if(!sample){$('vn').textContent="La recherche avec Claude n'est pas disponible ici.";return}
  busy=true;$('go').disabled=true;$('vn').textContent='Claude cherche, environ une minute…';const q=$('q').value.trim();

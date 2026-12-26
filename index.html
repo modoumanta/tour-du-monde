@@ -221,7 +221,9 @@ async function channel(c){
  if(!LIVE&&!c.ap){say0('Touche « '+(c.yt?'Ouvrir sur YouTube':'Ouvrir à part')+' » pour regarder.');return}
  if(c.ap){say0(c.pay?c.n+' est une chaîne payante. Elle se regarde avec un abonnement, par exemple sur '+c.ap+'.':c.n+' est gratuite, mais uniquement sur '+c.ap+', souvent avec un compte.');return}
  const lv=LV[c.k||c.u]||[],id=[lv[0],YT[c.u],(/youtube\.com\/channel\/(UC[\w-]{22})/.exec(c.u)||[])[1]].find(x=>/^UC[\w-]{22}$/.test(x||'')),dir=[lv[1],(/[?&]v=([\w-]{11})/.exec(c.u)||[])[1]].find(x=>/^[\w-]{11}$/.test(x||'')),last=()=>frame('https://www.youtube.com/embed/videoseries?autoplay=1&playsinline=1&list=UU'+id.slice(2)),tw=/twitch\.tv\/(\w+)/.exec(c.u);
- if(c.yt&&dir){const on=()=>frame('https://www.youtube.com/embed/'+dir+'?autoplay=1&playsinline=1');on();if(id)add('Dernières vidéos',last);add('Direct',on)}
+ if(c.yt&&dir){const on=()=>{frame('https://www.youtube.com/embed/'+dir+'?autoplay=1&playsinline=1&enablejsapi=1&origin='+encodeURIComponent(location.origin));const f=$('pl').firstChild,hi=()=>f.contentWindow?.postMessage('{"event":"listening","id":1}','https://www.youtube.com');f.onload=()=>[0,800,2500].forEach(m=>setTimeout(hi,m));
+  // direct refusé par YouTube : on passe aux dernières vidéos
+  const h=e=>{if(!f.isConnected){removeEventListener('message',h);return}if(e.source!==f.contentWindow||e.origin!=='https://www.youtube.com')return;let d;try{d=JSON.parse(e.data)}catch{return}if(d.event==='onError'||d.info?.videoData?.errorCode){removeEventListener('message',h);if(id){last();$('sx').textContent=cname(c.c)+' · direct indisponible ici, voici ses dernières vidéos'}}};addEventListener('message',h)};on();if(id)add('Dernières vidéos',last);add('Direct',on)}
  else if(c.yt&&id){last();$('sx').textContent+=' · pas de direct trouvé, voici ses dernières vidéos'}
  else if(c.yt)say0('Cette chaîne diffuse sur YouTube. Touche « Ouvrir sur YouTube ».');
  else if(tw)frame('https://player.twitch.tv/?channel='+tw[1]+'&parent='+location.hostname);

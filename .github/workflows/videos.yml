@@ -1,0 +1,12 @@
+on:
+  push:
+  schedule: [{cron: '17 * * * *'}]
+permissions: {contents: write}
+jobs:
+  videos:
+    if: github.ref_name == 'main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 robot.py
+        env: {R: '${{ github.repository }}', T: '${{ github.token }}'}

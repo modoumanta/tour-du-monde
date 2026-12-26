@@ -45,15 +45,15 @@ def one(x):
         if not u: print(n,'introuvable');return
     z=live(u)
     if z[0]: LV[n]=z
-  except Exception as e: print(n,e)
+  except Exception as e: KO.append(n[-30:]+' '+repr(e)[:80])
 try: L=g('https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8').split('\n')
-except Exception: L=[]
+except Exception as e: L=[];KO.append('liste '+repr(e)[:80])
 J=[(u,u) for u in {u.strip() for u in L if re.match(r'https://(www\.)?youtu',u)}];random.shuffle(J)
 # d'abord les chaines en francais et celles qui manquent encore
 J=[(n,'') for n in AF]+sorted(J,key=lambda x:(not re.search(r'FRANCE24/|euronewsfr|africanews|tv5',x[0],re.I),x[0] in LV))
 with P(3) as p: list(p.map(one,J))
 C+=[LV[n][0][2:] for n in AF if n in LV and LV[n][0][2:] not in C]
-print(len(LV),'chaines tele,',sum(1 for v in LV.values() if v[1]),'en direct')
+KO.append('faits %d en %ds'%(len(J),time.time()-T0));print(len(LV),'chaines tele,',sum(1 for v in LV.values() if v[1]),'en direct')
 V={v['id']:v for v in old('videos.json',[])}
 a='{http://www.w3.org/2005/Atom}';y='{http://www.youtube.com/xml/schemas/2015}';m='{http://search.yahoo.com/mrss/}';n=0
 for c in C:

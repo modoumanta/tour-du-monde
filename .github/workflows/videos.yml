@@ -1,6 +1,7 @@
 on:
   push:
-  schedule: [{cron: '17 * * * *'}]
+  schedule: [{cron: '7,37 * * * *'}]
+  workflow_dispatch:
 permissions: {contents: write}
 jobs:
   videos:

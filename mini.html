@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Infos du jour</title>
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Infos du jour"><meta name="theme-color" content="#ffd23f">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&display=swap">
+<style>
+*{box-sizing:border-box;margin:0}[hidden]{display:none!important}
+body{font:500 15px/1.3 Fredoka,system-ui,sans-serif;background:#ffd23f;color:#1d1233;height:100dvh;display:flex;flex-direction:column;gap:10px;padding:max(10px,env(safe-area-inset-top)) 10px 0;max-width:720px;margin:auto}
+#sc{position:relative;aspect-ratio:16/9;max-height:52dvh;width:100%;background:#1d1233;border-radius:18px;overflow:hidden;flex:none}
+#sc iframe,#sc img{position:absolute;inset:0;width:100%;height:100%;border:0;object-fit:cover}
+#go{position:absolute;inset:0;width:100%;border:0;background:none;cursor:pointer;display:grid;place-items:center}
+#go span{width:72px;height:72px;border-radius:50%;background:#ffd23f;display:grid;place-items:center}
+#go svg{width:30px;margin-left:5px}
+#bar{display:flex;gap:8px;align-items:center;flex:none}
+#t{flex:1;min-width:0}#t b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-weight:600}
+small{color:#1d1233c0;font-size:13px}
+.r{border:0;width:44px;height:44px;border-radius:50%;background:#1d1233;color:#fff;font:600 20px Fredoka,sans-serif;cursor:pointer;flex:none}
+#l{flex:1;overflow:auto;list-style:none;padding:0 0 max(12px,env(safe-area-inset-bottom));display:grid;gap:6px;align-content:start}
+#l button{width:100%;display:flex;gap:10px;align-items:center;text-align:left;border:0;border-radius:14px;background:#fff;color:inherit;font:inherit;padding:6px;cursor:pointer}
+#l img{width:84px;aspect-ratio:16/9;object-fit:cover;border-radius:9px;flex:none;background:#1d123320}
+#l button>span{min-width:0}#l b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-weight:500}
+#l [aria-current=true]{background:#1d1233;color:#fff}#l [aria-current=true] small{color:#ffffffc0}
+button:focus-visible{outline:3px solid #2f5bff;outline-offset:2px}
+a{color:inherit}
+</style></head><body>
+<div id="sc"><img id="im" alt="" hidden><button id="go" aria-label="Lancer les infos du jour" hidden><span><svg viewBox="0 0 24 24"><path d="M4 2l17 10L4 22z" fill="#1d1233"/></svg></span></button></div>
+<div id="bar"><div id="t" aria-live="polite"><b>Les infos arrivent…</b><small></small></div><button class="r" id="pv" aria-label="Info précédente">‹</button><button class="r" id="nx" aria-label="Info suivante">›</button></div>
+<ul id="l"></ul>
+<script>
+const $=i=>document.getElementById(i),YT='https://www.youtube.com',SRC='https://raw.githubusercontent.com/modoumanta/tour-du-monde/videos/videos.json';
+let L=[],i=0,f=null,on=false,skip=0;
+const ago=d=>{const m=Math.max(1,Math.round((Date.now()/1e3-d)/60));return m<60?`il y a ${m} min`:m<1440?`il y a ${Math.round(m/60)} h`:`il y a ${Math.round(m/1440)} j`};
+const src=s=>s.replace(/ ?[-(].*$/,'');
+const clean=t=>t.replace(/[\p{Extended_Pictographic}\uFE0F]/gu,'').replace(/#\S+/g,'').replace(/\s+/g,' ').trim();
+// Les infos du jour, de la plus récente à la plus ancienne, 3 par chaîne au plus. Même choix que le widget iPhone.
+function pick(a){const seen=new Set,n={},o=[];for(const v of a){const t=clean(v.t),k=t.toLowerCase();if(!/[a-zà-ÿ]{3}/i.test(t)||seen.has(k)||(n[v.s]||0)>2)continue;seen.add(k);n[v.s]=(n[v.s]||0)+1;o.push({...v,t})}
+ const d=o.filter(v=>Date.now()/1e3-v.d<86400);return(d.length>7?d:o).slice(0,30)}
+const send=(func,args=[])=>f?.contentWindow?.postMessage(JSON.stringify({event:'command',func,args,id:1}),YT);
+function draw(){const v=L[i];if(!v)return;$('t').firstChild.textContent=v.t;$('t').lastChild.textContent=src(v.s)+' · '+ago(v.d);
+ if(!on){$('im').src=`https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`;$('im').hidden=$('go').hidden=false}
+ [...$('l').children].forEach((e,k)=>e.firstChild.setAttribute('aria-current',k===i));$('l').children[i]?.scrollIntoView({block:'nearest'});$('pv').disabled=!i;$('nx').disabled=i>=L.length-1;$('pv').style.opacity=i?1:.35;$('nx').style.opacity=i<L.length-1?1:.35}
+function play(k){if(!L[k])return;i=k;
+ if(!f){f=document.createElement('iframe');f.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';f.allowFullscreen=true;f.referrerPolicy='strict-origin-when-cross-origin';f.title='Vidéo';
+  f.src=`${YT}/embed/${L[k].id}?autoplay=1&playsinline=1&rel=0&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`;
+  f.onload=()=>[0,800,2500].forEach(m=>setTimeout(()=>f.contentWindow.postMessage('{"event":"listening","id":1}',YT),m));$('sc').append(f)}
+ else send('loadVideoById',[L[k].id]);
+ on=true;$('go').hidden=$('im').hidden=true;draw()}
+let last='';
+addEventListener('message',e=>{if(!f||e.source!==f.contentWindow||e.origin!==YT)return;let d;try{d=JSON.parse(e.data)}catch{return}
+ const s=d.event==='onStateChange'?d.info:d.info?.playerState;if(s===1){skip=0;last=''}
+ if((s===0||d.event==='onError')&&last!==L[i]?.id){last=L[i].id;if(d.event==='onError'&&++skip>4)return;if(i<L.length-1)play(i+1)}});
+$('go').onclick=()=>play(i);$('nx').onclick=()=>on?play(i+1):(i++,draw());$('pv').onclick=()=>on?play(i-1):(i--,draw());
+async function load(first){try{const r=await fetch(SRC);if(!r.ok)throw 0;const all=await r.json(),cur=L[i]?.id;L=pick(all);
+  const w=first?location.hash.slice(1):cur;if(w&&!L.some(v=>v.id===w)){const v=all.find(v=>v.id===w);if(v)L.unshift({...v,t:clean(v.t)})}
+  i=Math.max(0,L.findIndex(v=>v.id===w));
+  $('l').replaceChildren(...L.map((v,k)=>{const li=document.createElement('li'),b=document.createElement('button'),im=new Image,s=document.createElement('span'),t=document.createElement('b'),m=document.createElement('small');im.loading='lazy';im.alt='';im.src=`https://i.ytimg.com/vi/${v.id}/mqdefault.jpg`;t.textContent=v.t;m.textContent=src(v.s)+' · '+ago(v.d);s.append(t,m);b.append(im,s);b.onclick=()=>play(k);li.append(b);return li}));
+  draw()}catch{if(first)$('t').firstChild.textContent='Impossible de charger les infos. Vérifie ta connexion.'}}
+load(true);setInterval(()=>load(false),6e5);
+addEventListener('hashchange',()=>{const k=L.findIndex(v=>v.id===location.hash.slice(1));if(k>=0)on?play(k):(i=k,draw());else load(true)});
+</script></body></html>

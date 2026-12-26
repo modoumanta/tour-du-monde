@@ -15,12 +15,15 @@ def old(f,d):
 subprocess.run('git fetch -q --depth 1 origin videos',shell=True)
 LV=old('lives.json',{})
 AF={'RTS Sénégal':('@'+H[0],''),'TFM Sénégal':('TFM Sénégal Télé Futurs Médias',r'\bTFM\b'),'2sTV':('2sTV Sénégal',r'2s ?tv'),"RTI Côte d'Ivoire":('RTI Officiel Côte d Ivoire',r'\bRTI'),'ORTM Mali':('ORTM Mali',r'ORTM'),'CRTV Cameroun':('CRTV Cameroon',r'CRTV'),'RTB Burkina Faso':('RTB Radiodiffusion Télévision du Burkina',r'\bRTB\b|Burkina'),'ORTB Bénin':('SRTB Bénin télévision',r'[OS]RTB'),'TVT Togo':('TVT Togo télévision togolaise',r'\bTVT\b|togolaise'),'RTG Guinée':('RTG Guinée Koloma',r'\bRTG\b'),'RTNC Congo':('RTNC Congo',r'RTNC'),'2M Maroc':('2M Maroc',r'\b2M'),'Wataniya Tunisie':('Wataniya 1 Télévision Tunisienne',r'wataniya|tunisienne'),'Africanews français':('africanews français',r'africanews.*fran')}
+T0=time.time();KO=[]
 def gg(u):
-  for k in range(4):
+  for k in range(2):
+    if time.time()-T0>300: raise Exception('temps ecoule')
     try: time.sleep(random.random()*2);return g(u)
     except Exception as e:
-      if k==3 or '404' in str(e): raise
-      time.sleep(15*(k+1))
+      KO.append(str(e)[:60])
+      if k or '404' in str(e): raise
+      time.sleep(8)
 def live(u):
   t=gg(u);c=re.search(r'rel="canonical" href="([^"]+)"',t);c=c[1] if c else ''
   d=re.search(r'"videoDetails":\{"videoId":"([\w-]{11})".*?"channelId":"(UC[\w-]{22})"',t)
@@ -45,7 +48,9 @@ def one(x):
   except Exception as e: print(n,e)
 try: L=g('https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8').split('\n')
 except Exception: L=[]
-J=[(n,'') for n in AF]+[(u,u) for u in {u.strip() for u in L if re.match(r'https://(www\.)?youtu',u)}]
+J=[(u,u) for u in {u.strip() for u in L if re.match(r'https://(www\.)?youtu',u)}];random.shuffle(J)
+# d'abord les chaines en francais et celles qui manquent encore
+J=[(n,'') for n in AF]+sorted(J,key=lambda x:(not re.search(r'FRANCE24/|euronewsfr|africanews|tv5',x[0],re.I),x[0] in LV))
 with P(3) as p: list(p.map(one,J))
 C+=[LV[n][0][2:] for n in AF if n in LV and LV[n][0][2:] not in C]
 print(len(LV),'chaines tele,',sum(1 for v in LV.values() if v[1]),'en direct')
@@ -61,5 +66,5 @@ for c in C:
     except Exception as e: print(c,e);time.sleep(4)
 assert n,'YouTube ne repond pas'
 L=sorted((v for v in V.values() if v['d']>time.time()-40*86400),key=lambda v:-v['d'])[:2500]
-os.makedirs('o');json.dump(L,open('o/videos.json','w'),ensure_ascii=False);json.dump(LV,open('o/lives.json','w'),ensure_ascii=False);print(n,'chaines',len(L),'videos')
+os.makedirs('o');json.dump(L,open('o/videos.json','w'),ensure_ascii=False);json.dump(LV,open('o/lives.json','w'),ensure_ascii=False);json.dump({k:KO.count(k) for k in set(KO)},open('o/debug.json','w'));print(n,'chaines',len(L),'videos')
 subprocess.run('cd o && git init -qb videos && git add . && git -c user.name=robot -c user.email=robot@users.noreply.github.com commit -qm videos && git push -qf "https://x-access-token:$T@github.com/$R.git" videos',shell=True,check=True)

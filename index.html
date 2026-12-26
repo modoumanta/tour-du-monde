@@ -202,14 +202,16 @@ async function loadTv(){
  return tv=out}
 const fk=c=>c.ap?'tnt:'+c.n:c.u;
 const cname=c=>PAYS.find(p=>p[1]===c)?.[2]||'International';
+// ici : la chaîne se lit dans l'appli
+const ici=t=>!t.ap&&(!t.yt||!!ytid(t)||/[?&]v=[\w-]{11}/.test(t.u));
 async function tele(){
- chips('tm',['Direct','Mes favoris','Replay'],tmode,'',v=>{tmode=v;tmax=60;tele()});const rep=tmode==='Replay';$('tdir').hidden=rep;$('trep').hidden=!rep;
+ chips('tm',['Direct','Sur leur site','Mes favoris','Replay'],tmode,'',v=>{tmode=v;tmax=60;tele()});const rep=tmode==='Replay';$('tdir').hidden=rep;$('trep').hidden=!rep;
  if(rep){$('trep').innerHTML=REP.map(r=>`<a class="note" style="margin:0;text-decoration:none" target="_blank" rel="noopener" href="${r[2]}"><b style="font-size:22px">${r[0]}</b><br>${r[1]}</a>`).join('');return}
  try{await loadTv()}catch{$('tn').textContent='La liste des chaînes ne répond pas. Réessaie dans un instant.';return}
  if(!$('tp').options.length){const cs=[...new Set(tv.map(t=>cname(t.c)))].sort((a,b)=>a.localeCompare(b,'fr'));$('tp').innerHTML='<option value="">Tous les pays</option>'+cs.map(c=>`<option>${esc(c)}</option>`).join('')}
- const q=norm($('tq').value.trim()),p=$('tp').value,l=tv.filter(t=>(!q||norm(t.n).includes(q))&&(!p||cname(t.c)===p)&&(tmode!=='Mes favoris'||me.fav.includes(fk(t))));
- if(!q&&!p)l.sort((a,b)=>(b.c==='FR')-(a.c==='FR'));
- $('tn').textContent=l.length?l.length+' chaîne'+(l.length>1?'s':'')+(LIVE?'':", ouvertes à part"):tmode==='Mes favoris'?'Ouvre une chaîne et touche « Garder en favori ».':'Pas dans la liste, mais tu peux la chercher ici :';
+ const q=norm($('tq').value.trim()),p=$('tp').value,l=tv.filter(t=>(!q||norm(t.n).includes(q))&&(!p||cname(t.c)===p)&&(tmode==='Mes favoris'?me.fav.includes(fk(t)):q?true:tmode==='Direct'?ici(t):!ici(t)&&!t.pay));
+ const rk=t=>(ici(t)?0:t.pay?20:10)+(t.c==='FR'?0:t.k?1:2)+(t.geo?3:0);l.sort((a,b)=>rk(a)-rk(b));
+ $('tn').textContent=l.length?l.length+' chaîne'+(l.length>1?'s':'')+(!LIVE?', ouvertes à part':q?'':tmode==='Direct'?" à regarder dans l'appli":tmode==='Sur leur site'?' gratuites, qui s\'ouvrent sur leur site ou sur YouTube':''):tmode==='Mes favoris'?'Ouvre une chaîne et touche « Garder en favori ».':'Pas dans la liste, mais tu peux la chercher ici :';
  $('tl').innerHTML=l.slice(0,tmax).map((t,j)=>`<button class="tv" data-j="${j}"><i>${LIVE&&web(t.l)?`<img loading="lazy" alt="" src="${esc(t.l)}">`:flag(t.c)||'TV'}</i>${esc(t.n)}${t.pay?'<small>payante</small>':''}</button>`).join('')+(q&&l.length<3?`<a class="tv" target="_blank" rel="noopener" href="${esc(G($('tq').value))}">Chercher le site officiel</a><a class="tv" target="_blank" rel="noopener" href="${esc(yt($('tq').value+' direct'))}&sp=EgJAAQ%253D%253D">Chercher en direct sur YouTube</a>`:'');
  $('tl').querySelectorAll('img').forEach(m=>m.onerror=()=>m.replaceWith(flag(l[m.closest('button').dataset.j].c)||'TV'));
  $('tl').onclick=e=>{const b=e.target.closest('button');if(b)channel(l[b.dataset.j])};$('tmore').hidden=l.length<=tmax}

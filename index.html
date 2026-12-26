@@ -133,8 +133,7 @@ const iso=n=>[n.getFullYear(),String(n.getMonth()+1).padStart(2,'0'),String(n.ge
 const ok=o=>o&&CATS[o.c]&&REGS.includes(o.r)&&o.t&&o.x&&Array.isArray(o.g)&&o.g.length===2&&o.g.every(n=>Number.isFinite(+n));
 let all=[...(store('tdm-news')||[]).filter(ok),...SEED],shown=[],cat='',reg='';
 
-// ---------- Vidéos (Dailymotion, sans clé) ----------
-const MEDIA='africanews-fr,euronews-fr,brut,brutAFR,lemondefr,leparisien',TERM={'Géopolitique':'international','Politique':'politique','Économie':'économie','Santé':'santé','Climat':'climat','Culture':'culture'};
+// ---------- Vidéos ----------
 const ALIAS={rdc:'CD',kinshasa:'CD',usa:'US',trump:'US',washington:'US',americain:'US',gaza:'PS',palestinien:'PS',moscou:'RU',poutine:'RU',kiev:'UA',kyiv:'UA',zelensky:'UA',londres:'GB',britannique:'GB',pekin:'CN',teheran:'IR',ormuz:'IR',vatican:'VA',paris:'FR',macron:'FR',dakar:'SN',tokyo:'JP'};
 const words=PAYS.flatMap(p=>[p[2],p[6],p[7]].filter(w=>w&&w.length>3).map(w=>[norm(w),p])).concat(Object.entries(ALIAS).map(([a,c])=>[a,PAYS.find(p=>p[1]===c)])).filter(w=>w[1]);
 const RX=new RegExp('(?<![a-z])('+[...new Set(words.map(w=>w[0]))].sort((a,b)=>b.length-a.length).map(w=>w.replace(/[^a-z0-9 ]/g,'.')).join('|')+')(?:s|es)?(?![a-z])'),WM=new Map(words);
@@ -152,17 +151,7 @@ const yts=()=>ytp??=(async()=>{const[u]=location.hostname.split('.'),p=location.
  return(await r.json()).filter(v=>/^[\w-]{11}$/.test(v.id)).map(v=>{const o=item({title:v.t,description:v.x,created_time:v.d,'owner.screenname':v.s,id:v.id});return{...o,vid:'',yt:v.id,u:'https://www.youtube.com/watch?v='+v.id,img:'https://i.ytimg.com/vi/'+v.id+'/hqdefault.jpg'}})})().catch(()=>[]);
 const mixed=l=>{const by={};for(const s of l)(by[s.s]??=[]).push(s);const out=[],q=Object.values(by);while(q.some(a=>a.length))for(const a of q)if(a.length)out.push(a.shift());return out};
 const ytfind=async q=>{const n=norm(q.trim()),w=n.split(/\s+/).filter(x=>x.length>2),p=where(q);return(await yts()).filter(s=>{const h=norm(s.t+' '+s.x);return h.includes(n)||(p&&s.cc===p[1])||(w.length>1&&w.every(x=>h.includes(x)))})};
-async function dm(o,c0){
- const u=new URLSearchParams({languages:'fr',sort:'recent',limit:40,fields:'id,title,description,created_time,channel,owner.screenname,owner.verified,thumbnail_360_url,allow_embed',...o});
- const j=await(await fetch('https://api.dailymotion.com/videos?'+u)).json(),seen=new Set,by={};
- for(const v of j.list||[]){const k=norm(v.title||'');if(!v['owner.verified']||!v.allow_embed||seen.has(k)||!/^\w+$/.test(v.id))continue;seen.add(k);(by[v['owner.screenname']]??=[]).push(item(v,c0))}
- const out=[],q=Object.values(by);while(q.some(a=>a.length))for(const a of q)if(a.length)out.push(a.shift());return out}
-const inCountry=async n=>{const y=await ytfind(n);return y.length?y:dmCountry(n)},dmCountry=n=>dm({search:n,channel:'news'}).then(l=>l.length?l:dm({search:n}));
-const query=async q=>{if(q){const y=await ytfind(q);return y.length?y:dm({search:q})}const Y=await yts();if(Y.length){const l=Y.filter(s=>(!cat||s.c===cat)&&(!reg||s.r===reg)&&(cat||reg||Date.now()-new Date(s.d)<4*864e5)).slice(0,120);if(l.length)return mixed(l).slice(0,60)}const o={},r=reg&&reg!=='Monde'?reg:'';
- if(cat==='Sport'){o.channel='sport';if(r)o.search=r;else o.owners='lequipe,africanews-fr,euronews-fr'}
- else if(cat==='Sciences et tech'){o.channel='tech';if(r)o.search=r}
- else{o.owners=MEDIA;const s=[r,TERM[cat]].filter(Boolean).join(' ');if(s)o.search=s}
- return dm(o,cat)};
+const query=async q=>{if(q)return(await ytfind(q)).slice(0,60);const l=(await yts()).filter(s=>(!cat||s.c===cat)&&(!reg||s.r===reg));return mixed(l.slice(0,120)).slice(0,60)};
 const thumb=s=>`<span class="th" style="--k:${CATS[s.c]||'#1263c4'}${web(s.img)&&!/["'()\\]/.test(s.img)?`;background-image:url('${esc(s.img)}')`:''}">${s.img?'':esc(s.k||s.p)}</span>`;
 const card=(s,j,extra)=>`<article><button class="card" data-v="${j}">${thumb(s)}<span>${esc(s.t)}</span><small>${flag(s.cc||'')} ${esc(s.p)} · ${esc(s.s)} · ${esc(day(s.d))}</small></button>${extra?`<div class="act"><button data-a="${j}">Écouter</button></div>`:''}</article>`;
 const list=(el,l,x)=>{el.innerHTML=l.map((s,j)=>card(s,j,x)).join('');el.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.v)watch(l[b.dataset.v]);else if(b.dataset.a)flash(l,+b.dataset.a)}};
@@ -170,7 +159,7 @@ let vtok=0;
 async function videos(){
  const q=$('q').value.trim(),t=++vtok;chips('cats',['',...Object.keys(CATS)],cat,'Tout',v=>{cat=v;if(LIVE)$('q').value='';videos()});chips('regs',['',...REGS],reg,'Partout',v=>{reg=v;if(LIVE)$('q').value='';videos()});
  if(LIVE){$('vn').textContent='Je cherche les vidéos…';try{shown=await query(q)}catch{shown=null}if(t!==vtok)return;
-  if(!shown){$('vn').textContent='Pas de connexion aux vidéos. Voici les infos gardées en mémoire.';shown=all}else $('vn').textContent=shown.length?'':'Rien ici pour le moment. Essaie un autre pays ou une autre catégorie.'}
+  if(!shown){$('vn').textContent='Pas de connexion aux vidéos. Voici les infos gardées en mémoire.';shown=all}else if(shown.length)$('vn').textContent='';else $('vn').innerHTML='Pas encore de vidéo ici, de nouvelles arrivent régulièrement. '+(q?`<a target="_blank" rel="noopener" href="${esc(yt(q+' actualité'))}">Chercher « ${esc(q)} » sur YouTube</a>`:'')}
  else{const n=norm(q);shown=all.filter(s=>(!cat||s.c===cat)&&(!reg||s.r===reg)&&(!n||norm(s.p+s.t+s.x).includes(n)));$('vn').textContent=shown.length?'':'Rien ici. Touche « Chercher » pour demander à Claude.'}
  list($('vl'),shown,true)}
 function chips(id,l,cur,zero,fn){$(id).innerHTML=l.map(v=>`<button data-v="${esc(v)}" aria-pressed="${v===cur}">${esc(v||zero)}</button>`).join('');$(id).onclick=e=>{const b=e.target.closest('button');if(b)fn(b.dataset.v)}}
@@ -182,26 +171,19 @@ function sheet(title,text,links){setPlay(false);closeSheet();$('sheet').hidden=f
 const frame=u=>{$('pl').innerHTML=`<iframe allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" src="${esc(u)}"></iframe>`};
 const say0=t=>{$('pl').innerHTML='<p></p>';$('pl').firstChild.textContent=t};
 const yt=q=>'https://www.youtube.com/results?search_query='+encodeURIComponent(q);
-// Dailymotion exige un « Player ID » personnel : à écrire ici, ou à coller dans l'appli
-const DMID='';const pid=()=>DMID||me.pid||'';
-function dmPlay(v){
- if(pid()){frame('https://geo.dailymotion.com/player/'+pid()+'.html?video='+v.vid);return}
- $('pl').innerHTML=`<a class="big-play" target="_blank" rel="noopener" href="https://www.dailymotion.com/video/${v.vid}"><span class="b y">▶ Regarder sur Dailymotion</span></a>`;
- if(web(v.img)&&!/["'()\\]/.test(v.img))$('pl').firstChild.style.backgroundImage=`url('${v.img}')`;}
-$('sc').addEventListener('click',()=>$('pidd')?.remove());
-async function watch(s){$('pidd')?.remove();
+async function watch(s){
  visit(s.cc||where(s.p)?.[1]);const t=sheet(s.t,s.x,[['Source : '+s.s,s.u],['Chercher sur YouTube',yt(s.t+' '+s.p)]]);
  if(!LIVE){say0("Ici, Claude bloque les vidéos intégrées. Elles s'ouvrent avec les boutons, ou directement dans la version en ligne.");return}
- const play=v=>v.yt?frame('https://www.youtube.com/embed/'+v.yt+'?autoplay=1&playsinline=1'):dmPlay(v);
+ const play=v=>v.yt?frame('https://www.youtube.com/embed/'+v.yt+'?autoplay=1&playsinline=1'):say0('Vidéo indisponible.');
  if(s.yt||s.vid)play(s);else say0('Je cherche une vidéo…');
- try{const place=s.cc||where(s.p)?s.p.split(',').pop().trim():'';let l=place?await inCountry(place):s.yt?(await yts()).filter(v=>v.c===s.c):await dm({search:s.t.split(' ').filter(w=>w.length>4).slice(0,2).join(' ')});if(t!==ptok)return;l=l.filter(v=>v.u!==s.u);const own=s.yt||s.vid;
+ try{const place=s.cc||where(s.p)?s.p.split(',').pop().trim():'';let l=place?await ytfind(place):(await yts()).filter(v=>v.c===s.c);if(t!==ptok)return;l=l.filter(v=>v.u!==s.u);const own=s.yt||s.vid;
   if(!own)l[0]?play(l[0]):say0('Pas de vidéo trouvée pour ce sujet.');
   list($('sm'),(own?l:l.slice(1)).slice(0,8))}catch{if(t===ptok&&!s.vid&&!s.yt)say0('Vidéo indisponible.')}}
 $('sc').onclick=closeSheet;
 // Dernières vidéos de chaque média, lues dans l'appli par le lecteur officiel YouTube
 const FIL=[['France 24','CCPCZNChQdGa9EkATeye4g','#1263c4'],['Euronews','W2QcKZiU8aUGg4yxCIditg','#0b7a5a'],['HugoDécrypte','AcAnMF0OrCtUep3Y4M-ZPw','#c2186b'],['Brut','SKdvgqdnj72_SLggp7BDTg','#1d1233'],['TV5 Monde','zKH70qfN_yuXq3s91fdwmg','#6a35c9'],['TRT Afrika','qP1Ih9mk3D3hnL_DqatHjw','#a8500a'],['Le Monde','YpRDnhk5H8h16jpS84uqsA','#8e2fa8'],['franceinfo','O6K_kkdP-lnSCiO3tPx7WA','#2f7a1f'],['BFM TV','XwDLMDV86ldKoFVc_g8P0g','#c8321f'],['ARTE','wI-JbGNsojunnHbFAc0M4Q','#e8432e'],['Africanews (anglais)','1_E8NeF5QHY2dtdLRBCCLA','#0b7a5a']];
 const filHtml=FIL.map((f,j)=>`<button class="card" data-j="${j}"><span class="th" style="--k:${f[2]}">${f[0]}</span></button>`).join('');
-const filClick=e=>{const b=e.target.closest('button');if(!b)return;const f=FIL[b.dataset.j];$('pidd')?.remove();sheet(f[0]+', les dernières vidéos','Les vidéos s\'enchaînent. Touche la liste dans le lecteur pour en choisir une.',[['Ouvrir sur YouTube','https://www.youtube.com/channel/UC'+f[1]+'/videos']]);if(LIVE)frame('https://www.youtube.com/embed/videoseries?autoplay=1&playsinline=1&list=UU'+f[1]);else say0('Touche « Ouvrir sur YouTube », ou utilise la version en ligne.')};
+const filClick=e=>{const b=e.target.closest('button');if(!b)return;const f=FIL[b.dataset.j];sheet(f[0]+', les dernières vidéos','Les vidéos s\'enchaînent. Touche la liste dans le lecteur pour en choisir une.',[['Ouvrir sur YouTube','https://www.youtube.com/channel/UC'+f[1]+'/videos']]);if(LIVE)frame('https://www.youtube.com/embed/videoseries?autoplay=1&playsinline=1&list=UU'+f[1]);else say0('Touche « Ouvrir sur YouTube », ou utilise la version en ligne.')};
 document.querySelectorAll('.fil').forEach(d=>{d.innerHTML=filHtml;d.onclick=filClick});
 
 // ---------- Télé (liste publique Free-TV) ----------
@@ -280,7 +262,7 @@ const g1=globe($('g1'),true),g2=globe($('g2'));g2.on=false;new IntersectionObser
 fetch(LIVE?'https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json':'monde.json').then(r=>r.json()).then(w=>{feats=topojson.feature(w,w.objects.countries).features;land=topojson.merge(w,w.objects.countries.geometries);borders=topojson.mesh(w,w.objects.countries,(a,b)=>a!==b);quiz()}).catch(()=>{$('wq').hidden=true});
 let dest=null;
 $('spin').onclick=async()=>{const p=pick(PAYS.filter(p=>p[8]&&p[2]!=='Antarctique'&&p!==dest));dest=p;$('spin').disabled=true;$('gov').hidden=true;$('gt').textContent='Ça tourne…';g1.fly([p[3],p[4]],feat(p),2600,2);await wait(still?50:2600);$('gt').textContent=flag(p[1])+' '+p[2]+' !';$('spin').disabled=false;$('spin').textContent='Encore';$('gov').hidden=false;visit(p[1])};
-$('gov').onclick=()=>{cat=reg='';$('q').value=dest[2];if(LIVE){go('videos');return}const l=all.filter(s=>where(s.p)===dest);if(l.length)flash(l,0);else sheet(flag(dest[1])+' '+dest[2],'Choisis où regarder les dernières infos.',[['Vidéos sur YouTube',yt(dest[2]+' actualité')],['Vidéos sur Dailymotion','https://www.dailymotion.com/search/'+encodeURIComponent(dest[2])+'/videos']]),say0(dest[2])};
+$('gov').onclick=()=>{cat=reg='';$('q').value=dest[2];if(LIVE){go('videos');return}const l=all.filter(s=>where(s.p)===dest);if(l.length)flash(l,0);else sheet(flag(dest[1])+' '+dest[2],'Choisis où regarder les dernières infos.',[['Vidéos sur YouTube',yt(dest[2]+' actualité')]]),say0(dest[2])};
 
 // ---------- Quiz ----------
 let streak=0;
@@ -331,7 +313,7 @@ $('pass').onclick=()=>{sheet('Mon passeport',me.seen.length+' pays visités. Cha
 const nums=all.filter(s=>s.k);let kn=0;const num=()=>{const s=nums[kn];$('kn').textContent=s.k;$('kt').textContent=s.t+' ('+day(s.d)+')'};num();$('wk').onclick=()=>{kn=(kn+1)%nums.length;num()};
 const home=()=>{list($('now'),all.slice(0,10));$('ft').textContent=all[0].t};$('wf').onclick=()=>flash(all,0);
 $('day').textContent=new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});save();home();go('home');label();setPlay(false);
-if(LIVE)yts().then(l=>l.length?mixed(l.slice(0,80)):dm({owners:MEDIA})).then(l=>{if(l.length){all=l.slice(0,20);home()}}).catch(()=>{});
+if(LIVE)yts().then(l=>mixed(l.slice(0,80))).then(l=>{if(l.length){all=l.slice(0,20);home()}}).catch(()=>{});
 $('vf').onsubmit=async e=>{e.preventDefault();if(LIVE){cat=reg='';videos();return}if(busy)return;if(!sample){$('vn').textContent="La recherche avec Claude n'est pas disponible ici.";return}
  busy=true;$('go').disabled=true;$('vn').textContent='Claude cherche, environ une minute…';const q=$('q').value.trim();
  try{const r=await sample.json(`Nous sommes le ${iso(new Date())}. Cherche sur le web les actualités les plus récentes et importantes. Catégorie : ${cat||'variées'}. Région : ${reg||'variées, plusieurs continents'}.${q?' Pays ou sujet demandé : '+q+'.':''}

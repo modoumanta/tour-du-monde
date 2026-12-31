@@ -56,7 +56,7 @@ button.wg{min-height:150px;justify-content:space-between}button.wg:active{transf
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:20px 14px}.grid.p{grid-template-columns:repeat(auto-fill,minmax(105px,1fr))}
 .grid article{display:flex;flex-direction:column;gap:6px}.act{display:flex;gap:8px;flex-wrap:wrap}.act button{padding:0 14px;font-size:15px}
 .note{background:var(--w);border-radius:22px;padding:14px 16px;margin-bottom:14px;font-size:16px}.note:empty{display:none}
-.fil>*{flex-basis:132px}.fil .th{font-size:19px;line-height:1.1}.tv{background:var(--w);border-radius:22px;padding:10px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;font-size:14px;line-height:1.15;min-height:112px;width:100%;justify-content:center}
+.fil>*{flex-basis:132px}.fil .th{font-size:17px;line-height:1.1;place-items:start center;padding:12px 6px}.fil .th::after{width:28px;height:28px;font-size:12px;bottom:7px}.tv{background:var(--w);border-radius:22px;padding:10px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;font-size:14px;line-height:1.15;min-height:112px;width:100%;justify-content:center}
 .tv i{height:48px;width:100%;display:grid;place-items:center;font-style:normal;font-size:24px}.tv img{max-width:80px;max-height:46px;object-fit:contain}
 .po{aspect-ratio:2/3;border-radius:16px;background:#7b3fe4 center/cover;width:100%}
 .tab>h2{font-size:28px;margin:4px 0 10px}.more{display:block;margin:20px auto}
@@ -152,7 +152,9 @@ let ytp=null;
 const yts=()=>ytp??=(async()=>{const[u]=location.hostname.split('.'),p=location.pathname.split('/')[1];if(!/github\.io$/.test(location.hostname)||!p)return[];const r=await fetch(`https://raw.githubusercontent.com/${u}/${p}/videos/videos.json`);if(!r.ok)return[];
  return(await r.json()).filter(v=>/^[\w-]{11}$/.test(v.id)).map(v=>{const o=item({title:v.t,description:v.x,created_time:v.d,'owner.screenname':v.s,id:v.id});return{...o,vid:'',yt:v.id,u:'https://www.youtube.com/watch?v='+v.id,img:'https://i.ytimg.com/vi/'+v.id+'/hqdefault.jpg'}})})().catch(()=>[]);
 const mixed=l=>{const by={};for(const s of l)(by[s.s]??=[]).push(s);const out=[],q=Object.values(by);while(q.some(a=>a.length))for(const a of q)if(a.length)out.push(a.shift());return out};
-const ytfind=async q=>{const n=norm(q.trim()),w=n.split(/\s+/).filter(x=>x.length>2),p=where(q);return(await yts()).filter(s=>{const h=norm(s.t+' '+s.x);return h.includes(n)||(p&&s.cc===p[1])||(w.length>1&&w.every(x=>h.includes(x)))})};
+// un nom de pays compte en mot entier : « Niger » ne doit pas trouver « Nigeria »
+const mot=(h,n)=>{for(let i=h.indexOf(n);i>=0;i=h.indexOf(n,i+1))if(!/[a-z0-9]/.test(h[i-1]||' ')&&!/[a-z0-9]/.test(h[i+n.length]||' '))return true;return false};
+const ytfind=async q=>{const n=norm(q.trim()),w=n.split(/\s+/).filter(x=>x.length>2),p=where(q),pays=p&&norm(p[2])===n;return(await yts()).filter(s=>{const h=norm(s.t+' '+s.x);return(pays?mot(h,n):h.includes(n))||(p&&s.cc===p[1])||(w.length>1&&w.every(x=>h.includes(x)))}).sort((a,b)=>pays?(b.cc===p[1])-(a.cc===p[1]):0)};
 const query=async q=>{if(q)return(await ytfind(q)).slice(0,60);const l=(await yts()).filter(s=>(!cat||s.c===cat)&&(!reg||s.r===reg));return mixed(l.slice(0,120)).slice(0,60)};
 const thumb=s=>`<span class="th" style="--k:${CATS[s.c]||'#1263c4'}${web(s.img)&&!/["'()\\]/.test(s.img)?`;background-image:url('${esc(s.img)}')`:''}">${s.img?'':esc(s.k||s.p)}</span>`;
 const card=(s,j,extra)=>`<article><button class="card" data-v="${j}">${thumb(s)}<span>${esc(s.t)}</span><small>${flag(s.cc||'')} ${esc(s.p)} · ${esc(s.s)} · ${esc(day(s.d))}</small></button>${extra?`<div class="act"><button data-a="${j}">Écouter</button></div>`:''}</article>`;
@@ -160,8 +162,8 @@ const list=(el,l,x)=>{el.innerHTML=l.map((s,j)=>card(s,j,x)).join('');el.onclick
 let vtok=0;
 async function videos(){
  const q=$('q').value.trim(),t=++vtok;chips('cats',['',...Object.keys(CATS)],cat,'Tout',v=>{cat=v;if(LIVE)$('q').value='';videos()});chips('regs',['',...REGS],reg,'Partout',v=>{reg=v;if(LIVE)$('q').value='';videos()});
- if(LIVE){$('vn').textContent='Je cherche les vidéos…';try{shown=await query(q)}catch{shown=null}if(t!==vtok)return;
-  if(!shown){$('vn').textContent='Pas de connexion aux vidéos. Voici les infos gardées en mémoire.';shown=all}else if(shown.length)$('vn').textContent='';else $('vn').innerHTML='Pas encore de vidéo ici, de nouvelles arrivent régulièrement. '+(q?`<a target="_blank" rel="noopener" href="${esc(yt(q+' actualité'))}">Chercher « ${esc(q)} » sur YouTube</a>`:'')}
+ if(LIVE){let near='';$('vn').textContent='Je cherche les vidéos…';try{shown=await query(q);const p=q&&!shown.length&&where(q);if(p){near=p[5];shown=mixed((await yts()).filter(s=>s.r===near)).slice(0,30)}}catch{shown=null}if(t!==vtok)return;
+  if(!shown){$('vn').textContent='Pas de connexion aux vidéos. Voici les infos gardées en mémoire.';shown=all}else if(shown.length)$('vn').textContent=near?`Rien sur « ${q} » en ce moment. Voici les vidéos de la région ${near}.`:'';else $('vn').innerHTML='Pas encore de vidéo ici, de nouvelles arrivent régulièrement. '+(q?`<a target="_blank" rel="noopener" href="${esc(yt(q+' actualité'))}">Chercher « ${esc(q)} » sur YouTube</a>`:'')}
  else{const n=norm(q);shown=all.filter(s=>(!cat||s.c===cat)&&(!reg||s.r===reg)&&(!n||norm(s.p+s.t+s.x).includes(n)));$('vn').textContent=shown.length?'':'Rien ici. Touche « Chercher » pour demander à Claude.'}
  list($('vl'),shown,true)}
 function chips(id,l,cur,zero,fn){$(id).innerHTML=l.map(v=>`<button data-v="${esc(v)}" aria-pressed="${v===cur}">${esc(v||zero)}</button>`).join('');$(id).onclick=e=>{const b=e.target.closest('button');if(b)fn(b.dataset.v)}}
@@ -271,7 +273,10 @@ function globe(cv,fun){
 const g1=globe($('g1'),true),g2=globe($('g2'));g2.on=false;new IntersectionObserver(e=>g1.on=e[0].isIntersecting).observe($('g1'));
 fetch(LIVE?'https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json':'monde.json').then(r=>r.json()).then(w=>{feats=topojson.feature(w,w.objects.countries).features;land=topojson.merge(w,w.objects.countries.geometries);borders=topojson.mesh(w,w.objects.countries,(a,b)=>a!==b);quiz()}).catch(()=>{$('wq').hidden=true});
 let dest=null;
-$('spin').onclick=async()=>{const p=pick(PAYS.filter(p=>p[8]&&p[2]!=='Antarctique'&&p!==dest));dest=p;$('spin').disabled=true;$('gov').hidden=true;$('gt').textContent='Ça tourne…';g1.fly([p[3],p[4]],feat(p),2600,2);await wait(still?50:2600);$('gt').textContent=flag(p[1])+' '+p[2]+' !';$('spin').disabled=false;$('spin').textContent='Encore';$('gov').hidden=false;visit(p[1])};
+// « Surprends-moi » ne propose que des pays qui ont au moins une vidéo
+let avec=null;
+const choix=async()=>{const l=PAYS.filter(p=>p[8]&&p[2]!=='Antarctique');if(!LIVE)return l;if(!avec){const v=await yts(),h=v.map(s=>norm(s.t)),c=new Set(v.map(s=>s.cc));avec=l.filter(p=>c.has(p[1])||h.some(x=>mot(x,norm(p[2]))))}return avec.length>1?avec:l};
+$('spin').onclick=async()=>{$('spin').disabled=true;const p=pick((await choix()).filter(p=>p!==dest));dest=p;$('spin').disabled=true;$('gov').hidden=true;$('gt').textContent='Ça tourne…';g1.fly([p[3],p[4]],feat(p),2600,2);await wait(still?50:2600);$('gt').textContent=flag(p[1])+' '+p[2]+' !';$('spin').disabled=false;$('spin').textContent='Encore';$('gov').hidden=false;visit(p[1])};
 $('gov').onclick=()=>{cat=reg='';$('q').value=dest[2];if(LIVE){go('videos');return}const l=all.filter(s=>where(s.p)===dest);if(l.length)flash(l,0);else sheet(flag(dest[1])+' '+dest[2],'Choisis où regarder les dernières infos.',[['Vidéos sur YouTube',yt(dest[2]+' actualité')]]),say0(dest[2])};
 
 // ---------- Quiz ----------
